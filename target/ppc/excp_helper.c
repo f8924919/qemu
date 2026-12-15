@@ -1566,7 +1566,9 @@ static void powerpc_excp_books(PowerPCCPU *cpu, int excp)
                 " tb_flush=%" PRIu64 " fl_local=%" PRIu64
                 " fl_synced=%" PRIu64 " fl_page=%" PRIu64
                 " fl_page_synced=%" PRIu64 " excl=%" PRIu64
-                " excl_ns=%" PRIu64 " excp=%" PRIu64 " excp_mem=%" PRIu64,
+                " excl_ns=%" PRIu64 " excp=%" PRIu64 " excp_mem=%" PRIu64
+                " tb_gen_c0=%" PRIu64 " tb_gen_c1=%" PRIu64
+                " tb_gen_ns_c0=%" PRIu64 " tb_gen_ns_c1=%" PRIu64,
                 get_clock(),
                 qatomic_read(&g5cnt[G5CNT_TB_GEN]),
                 qatomic_read(&g5cnt[G5CNT_TB_INVAL]),
@@ -1578,7 +1580,11 @@ static void powerpc_excp_books(PowerPCCPU *cpu, int excp)
                 qatomic_read(&g5cnt[G5CNT_EXCL]),
                 qatomic_read(&g5cnt[G5CNT_EXCL_NS]),
                 qatomic_read(&g5cnt[G5CNT_EXCP]),
-                qatomic_read(&g5cnt[G5CNT_EXCP_MEM]));
+                qatomic_read(&g5cnt[G5CNT_EXCP_MEM]),
+                qatomic_read(&g5cnt_tb_gen_cpu[0]),
+                qatomic_read(&g5cnt_tb_gen_cpu[1]),
+                qatomic_read(&g5cnt_tb_gen_ns_cpu[0]),
+                qatomic_read(&g5cnt_tb_gen_ns_cpu[1]));
             trace_ppc_g5_mtrap(env_cpu(env)->cpu_index,
                                (int32_t)env->gpr[0], env->gpr[1],
                                env->gpr[3], env->gpr[4], env->gpr[5],

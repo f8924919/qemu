@@ -19,6 +19,7 @@
 
 #include "qemu/osdep.h"
 #include "qemu/g5cnt.h"
+#include "qemu/timer.h"
 
 #include "trace.h"
 #include "disas/disas.h"
@@ -259,7 +260,21 @@ static int setjmp_gen_code(CPUArchState *env, TranslationBlock *tb,
 }
 
 /* Called with mmap_lock held for user mode emulation.  */
+static TranslationBlock *tb_gen_code_inner(CPUState *cpu, TCGTBCPUState s);
+
+/* qemu-g5 #444 (NOT FOR UPSTREAM): count and time translations per vCPU */
 TranslationBlock *tb_gen_code(CPUState *cpu, TCGTBCPUState s)
+{
+    int64_t t0 = get_clock();
+    TranslationBlock *tb = tb_gen_code_inner(cpu, s);
+    int c = cpu->cpu_index < G5CNT_CPUS ? cpu->cpu_index : G5CNT_CPUS - 1;
+
+    qatomic_inc(&g5cnt_tb_gen_cpu[c]);
+    qatomic_add(&g5cnt_tb_gen_ns_cpu[c], get_clock() - t0);
+    return tb;
+}
+
+static TranslationBlock *tb_gen_code_inner(CPUState *cpu, TCGTBCPUState s)
 {
     CPUArchState *env = cpu_env(cpu);
     TranslationBlock *tb, *existing_tb;

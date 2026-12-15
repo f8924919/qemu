@@ -26,6 +26,10 @@ enum {
 
 extern uint64_t g5cnt[G5CNT_NB];
 
+#define G5CNT_CPUS 2
+extern uint64_t g5cnt_tb_gen_cpu[G5CNT_CPUS];
+extern uint64_t g5cnt_tb_gen_ns_cpu[G5CNT_CPUS];
+
 static inline void g5cnt_inc(int i)
 {
     qatomic_inc(&g5cnt[i]);

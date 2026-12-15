@@ -410,6 +410,8 @@ static void tlb_flush_by_mmuidx_async_work(CPUState *cpu, run_on_cpu_data data)
 
 /* qemu-g5 #444 (NOT FOR UPSTREAM) */
 uint64_t g5cnt[G5CNT_NB];
+uint64_t g5cnt_tb_gen_cpu[G5CNT_CPUS];
+uint64_t g5cnt_tb_gen_ns_cpu[G5CNT_CPUS];
 
 void tlb_flush_by_mmuidx(CPUState *cpu, MMUIdxMap idxmap)
 {
