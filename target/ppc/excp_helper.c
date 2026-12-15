@@ -17,8 +17,10 @@
  * License along with this library; if not, see <http://www.gnu.org/licenses/>.
  */
 #include "qemu/osdep.h"
+#include "qemu/g5cnt.h"
 #include "qemu/main-loop.h"
 #include "qemu/log.h"
+#include "qemu/timer.h"
 #include "system/memory.h"
 #include "system/tcg.h"
 #include "system/system.h"
@@ -1556,6 +1558,33 @@ static void powerpc_excp_books(PowerPCCPU *cpu, int excp)
         } else {
             dump_syscall(env);
         }
+        /* qemu-g5 #444 (NOT FOR UPSTREAM): two Mach traps of the HAL */
+        if (lev == 0 && ((int32_t)env->gpr[0] == -100 ||
+                         (int32_t)env->gpr[0] == -39)) {
+            g_autofree char *g5s = g_strdup_printf(
+                "hns=%" PRId64 " tb_gen=%" PRIu64 " tb_inval=%" PRIu64
+                " tb_flush=%" PRIu64 " fl_local=%" PRIu64
+                " fl_synced=%" PRIu64 " fl_page=%" PRIu64
+                " fl_page_synced=%" PRIu64 " excl=%" PRIu64
+                " excl_ns=%" PRIu64 " excp=%" PRIu64 " excp_mem=%" PRIu64,
+                get_clock(),
+                qatomic_read(&g5cnt[G5CNT_TB_GEN]),
+                qatomic_read(&g5cnt[G5CNT_TB_INVAL]),
+                qatomic_read(&g5cnt[G5CNT_TB_FLUSH]),
+                qatomic_read(&g5cnt[G5CNT_FLUSH_LOCAL]),
+                qatomic_read(&g5cnt[G5CNT_FLUSH_SYNCED]),
+                qatomic_read(&g5cnt[G5CNT_FLUSH_PAGE]),
+                qatomic_read(&g5cnt[G5CNT_FLUSH_PAGE_SYNCED]),
+                qatomic_read(&g5cnt[G5CNT_EXCL]),
+                qatomic_read(&g5cnt[G5CNT_EXCL_NS]),
+                qatomic_read(&g5cnt[G5CNT_EXCP]),
+                qatomic_read(&g5cnt[G5CNT_EXCP_MEM]));
+            trace_ppc_g5_mtrap(env_cpu(env)->cpu_index,
+                               (int32_t)env->gpr[0], env->gpr[1],
+                               env->gpr[3], env->gpr[4], env->gpr[5],
+                               env->gpr[6], env->gpr[7],
+                               qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL), g5s);
+        }
 
         /*
          * We need to correct the NIP which in this case is supposed
@@ -1736,6 +1765,11 @@ void powerpc_excp(PowerPCCPU *cpu, int excp)
                   " => %s (%d) error=%02x\n", env->nip, powerpc_excp_name(excp),
                   excp, env->error_code);
     env->excp_stats[excp]++;
+    g5cnt_inc(G5CNT_EXCP);
+    if (excp == POWERPC_EXCP_ISI || excp == POWERPC_EXCP_DSI ||
+        excp == POWERPC_EXCP_ISEG || excp == POWERPC_EXCP_DSEG) {
+        g5cnt_inc(G5CNT_EXCP_MEM);
+    }
 
     switch (env->excp_model) {
     case POWERPC_EXCP_40x:

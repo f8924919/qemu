@@ -18,6 +18,8 @@
  */
 
 #include "qemu/osdep.h"
+#include "qemu/g5cnt.h"
+#include "qemu/timer.h"
 #include "qemu/main-loop.h"
 #include "exec/cpu-common.h"
 #include "hw/core/cpu.h"
@@ -202,6 +204,8 @@ void start_exclusive(void)
         return;
     }
 
+    int64_t g5t0 = get_clock();
+
     qemu_mutex_lock(&qemu_cpu_list_lock);
     exclusive_idle();
 
@@ -228,6 +232,9 @@ void start_exclusive(void)
      * section until end_exclusive resets pending_cpus to 0.
      */
     qemu_mutex_unlock(&qemu_cpu_list_lock);
+
+    g5cnt_inc(G5CNT_EXCL);
+    qatomic_add(&g5cnt[G5CNT_EXCL_NS], get_clock() - g5t0);
 
     current_cpu->exclusive_context_count = 1;
 }

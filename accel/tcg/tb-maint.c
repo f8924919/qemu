@@ -18,6 +18,7 @@
  */
 
 #include "qemu/osdep.h"
+#include "qemu/g5cnt.h"
 #include "qemu/interval-tree.h"
 #include "qemu/qtree.h"
 #include "exec/cputlb.h"
@@ -773,6 +774,7 @@ void tb_flush__exclusive_or_serial(void)
     CPUState *cpu;
 
     trace_tb_flush();
+    g5cnt_inc(G5CNT_TB_FLUSH);
     assert(tcg_enabled());
     /* Note that cpu_in_serial_context checks cpu_in_exclusive_context. */
     assert(!runstate_is_running() ||
@@ -925,6 +927,7 @@ static void do_tb_phys_invalidate(TranslationBlock *tb, bool rm_from_page_list)
     tb_page_addr_t phys_pc;
     uint32_t orig_cflags = tb_cflags(tb);
 
+    g5cnt_inc(G5CNT_TB_INVAL);
     assert_memory_lock();
     qemu_thread_jit_write();
 

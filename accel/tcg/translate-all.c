@@ -18,6 +18,7 @@
  */
 
 #include "qemu/osdep.h"
+#include "qemu/g5cnt.h"
 
 #include "trace.h"
 #include "disas/disas.h"
@@ -267,6 +268,8 @@ TranslationBlock *tb_gen_code(CPUState *cpu, TCGTBCPUState s)
     int gen_code_size, search_size, max_insns;
     int64_t ti;
     void *host_pc;
+
+    g5cnt_inc(G5CNT_TB_GEN);
 
     assert_memory_lock();
     qemu_thread_jit_write();
